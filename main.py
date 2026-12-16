@@ -20,23 +20,23 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 import makefun_bars  # noqa: E402
 
-# --- tuning knobs (v1) -------------------------------------------------------
-SEED_WEIGHT = 0.11          # per-symbol weight on the first tradable bar
-REBALANCE_EVERY = 8         # bars between scheduled rebalances
-LOOKBACK = 10               # bars for the median-return regime read
-BASE_EXPOSURE = 0.78        # exposure when the median return is exactly zero
-UP_SLOPE = 6.0              # exposure gained per unit of positive median return
-DOWN_SLOPE = 18.0           # exposure shed per unit of negative median return
-BREADTH_WEIGHT = 0.10       # exposure nudge from the share of symbols rising
-MIN_EXPOSURE = 0.22
-MAX_EXPOSURE = 0.96
-RERISK_STEP = 0.10          # most exposure may rise at one rebalance
-TILT_FACTOR = 2.5           # how hard the trend score bends equal weights
-TILT_CAP = 0.30             # largest bend, as a fraction of the equal weight
+# --- tuning knobs (v2: seed near buy-and-hold, brake harder, creep back) ----
+SEED_WEIGHT = 0.132         # per-symbol weight on the first tradable bar
+REBALANCE_EVERY = 10        # bars between scheduled rebalances
+LOOKBACK = 9                # bars for the median-return regime read
+BASE_EXPOSURE = 0.93        # exposure when the median return is exactly zero
+UP_SLOPE = 5.0              # exposure gained per unit of positive median return
+DOWN_SLOPE = 26.0           # exposure shed per unit of negative median return
+BREADTH_WEIGHT = 0.08       # exposure nudge from the share of symbols rising
+MIN_EXPOSURE = 0.25
+MAX_EXPOSURE = 0.97
+RERISK_STEP = 0.07          # most exposure may rise at one rebalance
+TILT_FACTOR = 3.0           # how hard the trend score bends equal weights
+TILT_CAP = 0.38             # largest bend, as a fraction of the equal weight
 NAME_CAP = 0.235            # self-imposed per-symbol cap (harness allows 0.25)
-BAND = 0.025                # no-trade band, as a fraction of equity
-STOP_LOSS = 0.06            # exit a name down this far from cost in a downtrend
-COOLDOWN = 10               # bars a stopped name stays out
+BAND = 0.035                # no-trade band, as a fraction of equity
+STOP_LOSS = 0.07            # exit a name down this far from cost in a downtrend
+COOLDOWN = 12               # bars a stopped name stays out
 SLIPPAGE_CAP_BPS = 300
 QUIET_BAR = 36              # from here, make sure the trade guardrail is met
 QUIET_ORDERS = 12
