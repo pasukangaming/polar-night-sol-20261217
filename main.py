@@ -20,24 +20,24 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 import makefun_bars  # noqa: E402
 
-# --- tuning knobs (v3: two-speed median read, check in more often) ----------
-SEED_WEIGHT = 0.135         # per-symbol weight on the first tradable bar
+# --- tuning knobs (v4: faster brake, wider band, stop only for real breaks) -
+SEED_WEIGHT = 0.138         # per-symbol weight on the first tradable bar
 REBALANCE_EVERY = 6         # bars between scheduled rebalances
-LOOKBACK = 4                # fast bars for the median-return regime read
-SLOW_LOOKBACK = 12          # slow bars blended into the same read
-FAST_SHARE = 0.65           # weight of the fast median in the blended signal
-BASE_EXPOSURE = 0.95        # exposure when the blended signal is exactly zero
+LOOKBACK = 3                # fast bars for the median-return regime read
+SLOW_LOOKBACK = 18          # slow bars blended into the same read
+FAST_SHARE = 0.8            # weight of the fast median in the blended signal
+BASE_EXPOSURE = 0.93        # exposure when the blended signal is exactly zero
 UP_SLOPE = 5.0              # exposure gained per unit of positive signal
-DOWN_SLOPE = 20.0           # exposure shed per unit of negative signal
-BREADTH_WEIGHT = 0.08       # exposure nudge from the share of symbols rising
-MIN_EXPOSURE = 0.32
+DOWN_SLOPE = 28.0           # exposure shed per unit of negative signal
+BREADTH_WEIGHT = 0.06       # exposure nudge from the share of symbols rising
+MIN_EXPOSURE = 0.25
 MAX_EXPOSURE = 0.96
-RERISK_STEP = 0.09          # most exposure may rise at one rebalance
-TILT_FACTOR = 2.0           # how hard the trend score bends equal weights
-TILT_CAP = 0.35             # largest bend, as a fraction of the equal weight
+RERISK_STEP = 0.10          # most exposure may rise at one rebalance
+TILT_FACTOR = 1.2           # how hard the trend score bends equal weights
+TILT_CAP = 0.30             # largest bend, as a fraction of the equal weight
 NAME_CAP = 0.235            # self-imposed per-symbol cap (harness allows 0.25)
-BAND = 0.04                 # no-trade band, as a fraction of equity
-STOP_LOSS = 0.06            # exit a name down this far from cost in a downtrend
+BAND = 0.045                # no-trade band, as a fraction of equity
+STOP_LOSS = 0.10            # exit a name down this far from cost in a downtrend
 COOLDOWN = 12               # bars a stopped name stays out
 SLIPPAGE_CAP_BPS = 300
 QUIET_BAR = 36              # from here, make sure the trade guardrail is met
