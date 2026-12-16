@@ -20,22 +20,24 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor"))
 import makefun_bars  # noqa: E402
 
-# --- tuning knobs (v2: seed near buy-and-hold, brake harder, creep back) ----
-SEED_WEIGHT = 0.132         # per-symbol weight on the first tradable bar
-REBALANCE_EVERY = 10        # bars between scheduled rebalances
-LOOKBACK = 9                # bars for the median-return regime read
-BASE_EXPOSURE = 0.93        # exposure when the median return is exactly zero
-UP_SLOPE = 5.0              # exposure gained per unit of positive median return
-DOWN_SLOPE = 26.0           # exposure shed per unit of negative median return
+# --- tuning knobs (v3: two-speed median read, check in more often) ----------
+SEED_WEIGHT = 0.135         # per-symbol weight on the first tradable bar
+REBALANCE_EVERY = 6         # bars between scheduled rebalances
+LOOKBACK = 4                # fast bars for the median-return regime read
+SLOW_LOOKBACK = 12          # slow bars blended into the same read
+FAST_SHARE = 0.65           # weight of the fast median in the blended signal
+BASE_EXPOSURE = 0.95        # exposure when the blended signal is exactly zero
+UP_SLOPE = 5.0              # exposure gained per unit of positive signal
+DOWN_SLOPE = 20.0           # exposure shed per unit of negative signal
 BREADTH_WEIGHT = 0.08       # exposure nudge from the share of symbols rising
-MIN_EXPOSURE = 0.25
-MAX_EXPOSURE = 0.97
-RERISK_STEP = 0.07          # most exposure may rise at one rebalance
-TILT_FACTOR = 3.0           # how hard the trend score bends equal weights
-TILT_CAP = 0.38             # largest bend, as a fraction of the equal weight
+MIN_EXPOSURE = 0.32
+MAX_EXPOSURE = 0.96
+RERISK_STEP = 0.09          # most exposure may rise at one rebalance
+TILT_FACTOR = 2.0           # how hard the trend score bends equal weights
+TILT_CAP = 0.35             # largest bend, as a fraction of the equal weight
 NAME_CAP = 0.235            # self-imposed per-symbol cap (harness allows 0.25)
-BAND = 0.035                # no-trade band, as a fraction of equity
-STOP_LOSS = 0.07            # exit a name down this far from cost in a downtrend
+BAND = 0.04                 # no-trade band, as a fraction of equity
+STOP_LOSS = 0.06            # exit a name down this far from cost in a downtrend
 COOLDOWN = 12               # bars a stopped name stays out
 SLIPPAGE_CAP_BPS = 300
 QUIET_BAR = 36              # from here, make sure the trade guardrail is met
@@ -97,13 +99,18 @@ class AuroraVeil:
 
     # -- regime read -----------------------------------------------------------
     def _target_exposure(self, symbols):
-        rets = [r for r in (self._ret(s, LOOKBACK) for s in symbols) if r is not None]
-        if not rets:
+        fast = [r for r in (self._ret(s, LOOKBACK) for s in symbols) if r is not None]
+        if not fast:
             return self.exposure
-        med = _median(rets)
-        breadth = sum(1 for r in rets if r > 0) / len(rets)
-        slope = UP_SLOPE if med >= 0 else DOWN_SLOPE
-        wanted = BASE_EXPOSURE + slope * med + BREADTH_WEIGHT * (breadth - 0.5)
+        slow = [r for r in (self._ret(s, SLOW_LOOKBACK) for s in symbols) if r is not None]
+        # A fast median alone whipsaws on one noisy hour; a slow one alone
+        # brakes after the damage. Blend them, fast in charge.
+        signal = _median(fast)
+        if slow:
+            signal = FAST_SHARE * signal + (1.0 - FAST_SHARE) * _median(slow)
+        breadth = sum(1 for r in fast if r > 0) / len(fast)
+        slope = UP_SLOPE if signal >= 0 else DOWN_SLOPE
+        wanted = BASE_EXPOSURE + slope * signal + BREADTH_WEIGHT * (breadth - 0.5)
         wanted = _clamp(wanted, MIN_EXPOSURE, MAX_EXPOSURE)
         if wanted > self.exposure:
             # Re-risk slowly: one good median read is not a regime yet.
